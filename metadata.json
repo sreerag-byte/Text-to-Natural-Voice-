@@ -1,0 +1,6 @@
+{
+  "name": "Cadence — Natural Voice Studio",
+  "description": "Studio-grade text-to-speech and dual-speaker dialogue generator powered by natural neural voices.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
