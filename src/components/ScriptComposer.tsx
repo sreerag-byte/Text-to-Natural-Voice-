@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   Sparkles,
   Trash2,
@@ -8,6 +8,7 @@ import {
   Users,
   Mic,
   FileText,
+  ClipboardCopy,
 } from 'lucide-react';
 import type { DialogueLine, SpeakerConfig, StudioMode } from '../types/voice';
 import {
@@ -21,6 +22,8 @@ import {
   parseDialogueScript,
   serializeDialogueLines,
 } from '../utils/textChunker';
+import { VoiceBlobAvatar } from './VoiceBlobAvatar';
+import { PromptCopyPanel } from './PromptCopyPanel';
 
 interface ScriptComposerProps {
   mode: StudioMode;
@@ -64,9 +67,21 @@ export function ScriptComposer({
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const [rawScriptOpen, setRawScriptOpen] = useState(false);
   const [rawScriptDraft, setRawScriptDraft] = useState('');
+  const [promptModalOpen, setPromptModalOpen] = useState(false);
   const [activeLineId, setActiveLineId] = useState<string | null>(
     dialogueLines[0]?.id ?? null,
   );
+
+  useEffect(() => {
+    if (!promptModalOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setPromptModalOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [promptModalOpen]);
 
   const combinedText =
     mode === 'single'
@@ -144,25 +159,25 @@ export function ScriptComposer({
 
   return (
     <div className="flex-1 min-w-0 flex flex-col gap-4">
-      {/* Top Toolbar: Mode Switcher + Samples + Actions */}
+      {/* Top Toolbar: Tactile Mode Switcher + Samples + Actions */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="tablist"
           aria-label="Voice studio mode"
-          className="inline-flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg"
+          className="inline-flex items-center gap-1 sm:gap-1.5 p-1 sm:p-1.5 clay-inset rounded-[20px] sm:-rotate-[0.4deg] max-w-full"
         >
           <button
             type="button"
             role="tab"
             aria-selected={mode === 'single'}
             onClick={() => onChangeMode('single')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 text-xs font-semibold rounded-[14px] transition-all whitespace-nowrap ${
               mode === 'single'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-indigo-950 shadow-[0_3px_0_#ddd6fe,0_4px_10px_rgba(79,70,229,0.12)]'
+                : 'text-slate-600 hover:text-indigo-950'
             }`}
           >
-            <Mic className="w-3.5 h-3.5" aria-hidden="true" />
+            <Mic className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
             <span>Single Narrator</span>
           </button>
           <button
@@ -170,13 +185,13 @@ export function ScriptComposer({
             role="tab"
             aria-selected={mode === 'dialogue'}
             onClick={() => onChangeMode('dialogue')}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3 sm:px-3.5 py-1.5 text-xs font-semibold rounded-[14px] transition-all whitespace-nowrap ${
               mode === 'dialogue'
-                ? 'bg-white text-slate-900 shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
+                ? 'bg-white text-indigo-950 shadow-[0_3px_0_#ddd6fe,0_4px_10px_rgba(79,70,229,0.12)]'
+                : 'text-slate-600 hover:text-indigo-950'
             }`}
           >
-            <Users className="w-3.5 h-3.5" aria-hidden="true" />
+            <Users className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
             <span>Dialogue (2 Speakers)</span>
           </button>
         </div>
@@ -190,7 +205,7 @@ export function ScriptComposer({
                     key={s.id}
                     type="button"
                     onClick={() => onLoadSingleSample(s.id)}
-                    className="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-md transition-colors whitespace-nowrap"
+                    className="px-2.5 py-1.5 text-xs font-medium text-slate-600 hover:text-indigo-950 hover:bg-white/80 rounded-xl transition-colors whitespace-nowrap"
                   >
                     {s.label}
                   </button>
@@ -200,231 +215,261 @@ export function ScriptComposer({
                 type="button"
                 onClick={onPolishScript}
                 disabled={isPolishing || !singleText.trim()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50 disabled:opacity-50 transition-colors whitespace-nowrap"
+                className="clay-btn-soft inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-[15px_13px_17px_14px] disabled:opacity-50 whitespace-nowrap"
               >
                 {isPolishing ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                  <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" aria-hidden="true" />
                 ) : (
-                  <Sparkles className="w-3.5 h-3.5 text-blue-600" aria-hidden="true" />
+                  <Sparkles className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
                 )}
                 <span>{isPolishing ? 'Polishing...' : 'Polish for Speech'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPromptModalOpen(true)}
+                className="clay-btn-soft inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-[15px_13px_17px_14px] whitespace-nowrap"
+              >
+                <ClipboardCopy className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
+                <span>AI Prompt</span>
               </button>
               <button
                 type="button"
                 onClick={() => onChangeSingleText('')}
                 disabled={!singleText}
                 aria-label="Clear script editor"
-                className="px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded-md disabled:opacity-40 transition-colors whitespace-nowrap"
+                className="px-2.5 py-1.5 text-xs font-medium text-slate-500 hover:text-indigo-950 hover:bg-white/80 rounded-xl disabled:opacity-40 transition-colors whitespace-nowrap"
               >
                 Clear
               </button>
             </>
           ) : (
-            <button
-              type="button"
-              onClick={handleOpenRawScript}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-md hover:bg-slate-50 transition-colors whitespace-nowrap"
-            >
-              <FileText className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Paste Raw Script</span>
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={handleOpenRawScript}
+                className="clay-btn-soft inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-[15px_13px_17px_14px] whitespace-nowrap"
+              >
+                <FileText className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
+                <span>Paste Raw Script</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setPromptModalOpen(true)}
+                className="clay-btn-soft inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-[15px_13px_17px_14px] whitespace-nowrap"
+              >
+                <ClipboardCopy className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
+                <span>AI Prompt</span>
+              </button>
+            </>
           )}
         </div>
       </div>
 
-      {/* Main Script Card */}
-      <div className="bg-white border border-slate-200 rounded-xl flex flex-col overflow-hidden">
-        {/* Cue Insertion Strip */}
-        <div className="px-4 py-2.5 border-b border-slate-200 bg-slate-50/70 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1.5">
-            <span className="text-xs font-medium text-slate-500 mr-1">
-              Insert vocal cue:
-            </span>
-            {(mode === 'single' ? VOCAL_CUES : DIALOGUE_CUES).map((cue) => (
-              <button
-                key={cue.token}
-                type="button"
-                title={cue.title}
-                onClick={() =>
-                  mode === 'single'
-                    ? insertCueSingle(cue.token)
-                    : insertCueDialogue(cue.token)
-                }
-                className="px-2 py-1 text-xs font-mono text-slate-700 bg-white border border-slate-200 rounded hover:border-blue-400 hover:text-blue-700 transition-colors whitespace-nowrap"
-              >
-                + {cue.label}
-              </button>
-            ))}
-          </div>
+      {/* Main Script Composer with Dynamic Angled Soft-3D Layer */}
+      <div className="relative">
+        <div
+          aria-hidden="true"
+          className="hidden sm:block absolute -inset-1.5 bg-gradient-to-br from-indigo-200/45 via-pink-200/35 to-amber-100/45 rounded-[34px_28px_36px_30px] rotate-[0.7deg] pointer-events-none"
+        />
 
-          <span className="text-xs text-slate-500">
-            Long texts auto-chunk at sentences
-          </span>
-        </div>
-
-        {/* Editor Body */}
-        {mode === 'single' ? (
-          <div className="p-4 sm:p-5">
-            <label htmlFor="single-script-editor" className="sr-only">
-              Voice-over script text
-            </label>
-            <textarea
-              id="single-script-editor"
-              ref={textareaRef}
-              rows={9}
-              value={singleText}
-              onChange={(e) => {
-                onChangeSingleText(e.target.value);
-                if (errorMessage) onDismissError();
-              }}
-              placeholder="Write or paste your script here. Use <breath> for natural pauses, <laugh> for warmth, or import a .txt, .md, or .srt file..."
-              className="w-full text-[15px] leading-relaxed text-slate-900 placeholder:text-slate-400 focus:outline-none resize-y min-h-[210px]"
-            />
-          </div>
-        ) : rawScriptOpen ? (
-          <div className="p-4 sm:p-5 flex flex-col gap-3">
-            <div className="flex items-center justify-between">
-              <label htmlFor="raw-dialogue-input" className="text-xs font-medium text-slate-700">
-                Paste screenplay lines (e.g., &quot;{speakerA.name}: Hello&quot;)
-              </label>
-              <button
-                type="button"
-                onClick={() => setRawScriptOpen(false)}
-                className="text-xs text-slate-500 hover:text-slate-900"
-              >
-                Cancel
-              </button>
-            </div>
-            <textarea
-              id="raw-dialogue-input"
-              rows={8}
-              value={rawScriptDraft}
-              onChange={(e) => setRawScriptDraft(e.target.value)}
-              className="w-full p-3 text-sm leading-relaxed border border-slate-200 rounded-lg focus:outline-none focus:border-blue-600"
-            />
-            <div className="flex justify-end">
-              <button
-                type="button"
-                onClick={handleApplyRawScript}
-                className="px-4 py-2 text-xs font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors"
-              >
-                Parse Into Dialogue Lines
-              </button>
-            </div>
-          </div>
-        ) : (
-          <div className="p-4 sm:p-5 flex flex-col gap-3 max-h-[380px] overflow-y-auto">
-            {dialogueLines.map((line, index) => {
-              const isA = line.speakerSlot === 'A';
-              const activeSpeaker = isA ? speakerA : speakerB;
-              return (
-                <div
-                  key={line.id}
-                  className="flex items-start gap-2.5 pb-3 border-b border-slate-100 last:border-b-0 last:pb-0"
+        <div
+          className="relative clay-surface blob-card-b flex flex-col overflow-hidden"
+        >
+          {/* Cue Insertion Strip */}
+          <div className="px-4 sm:px-5 py-3 border-b border-indigo-100/80 bg-gradient-to-r from-indigo-50/60 via-white/40 to-pink-50/50 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-xs font-semibold text-slate-600 mr-1">
+                Insert vocal cue:
+              </span>
+              {(mode === 'single' ? VOCAL_CUES : DIALOGUE_CUES).map((cue) => (
+                <button
+                  key={cue.token}
+                  type="button"
+                  title={cue.title}
+                  onClick={() =>
+                    mode === 'single'
+                      ? insertCueSingle(cue.token)
+                      : insertCueDialogue(cue.token)
+                  }
+                  className="clay-btn-soft px-2.5 py-1 text-xs font-mono font-medium text-indigo-900 rounded-[12px_10px_14px_11px] whitespace-nowrap"
                 >
-                  <button
-                    type="button"
-                    onClick={() =>
-                      onChangeDialogueLines(
-                        dialogueLines.map((item) =>
-                          item.id === line.id
-                            ? { ...item, speakerSlot: isA ? 'B' : 'A' }
-                            : item,
-                        ),
-                      )
-                    }
-                    aria-label={`Switch speaker for line ${index + 1}, currently ${activeSpeaker.name}`}
-                    className={`mt-1 px-2.5 py-1.5 text-xs font-semibold rounded-md border transition-colors whitespace-nowrap shrink-0 w-24 text-left truncate ${
-                      isA
-                        ? 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100'
-                        : 'bg-slate-100 text-slate-800 border-slate-200 hover:bg-slate-200'
-                    }`}
+                  + {cue.label}
+                </button>
+              ))}
+            </div>
+
+            <span className="text-xs text-slate-500">
+              Long texts auto-chunk at sentences
+            </span>
+          </div>
+
+          {/* Editor Body */}
+          {mode === 'single' ? (
+            <div className="p-4 sm:p-5">
+              <label htmlFor="single-script-editor" className="sr-only">
+                Voice-over script text
+              </label>
+              <textarea
+                id="single-script-editor"
+                ref={textareaRef}
+                rows={8}
+                value={singleText}
+                onChange={(e) => {
+                  onChangeSingleText(e.target.value);
+                  if (errorMessage) onDismissError();
+                }}
+                placeholder="Write or paste your script here. Use <breath> for natural pauses, <laugh> for warmth, or import a .txt, .md, or .srt file..."
+                className="w-full text-[15px] leading-relaxed text-indigo-950 placeholder:text-slate-400 bg-transparent focus:outline-none resize-y min-h-[195px]"
+              />
+            </div>
+          ) : rawScriptOpen ? (
+            <div className="p-4 sm:p-5 flex flex-col gap-3">
+              <div className="flex items-center justify-between">
+                <label htmlFor="raw-dialogue-input" className="text-xs font-semibold text-indigo-950">
+                  Paste screenplay lines (e.g., &quot;{speakerA.name}: Hello&quot;)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setRawScriptOpen(false)}
+                  className="text-xs font-medium text-slate-500 hover:text-indigo-950"
+                >
+                  Cancel
+                </button>
+              </div>
+              <textarea
+                id="raw-dialogue-input"
+                rows={8}
+                value={rawScriptDraft}
+                onChange={(e) => setRawScriptDraft(e.target.value)}
+                className="w-full p-3.5 text-sm leading-relaxed clay-inset rounded-[20px] focus:outline-none focus:ring-2 focus:ring-indigo-400/40"
+              />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleApplyRawScript}
+                  className="clay-btn-primary px-4 py-2 text-xs font-semibold rounded-[16px]"
+                >
+                  Parse Into Dialogue Lines
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="p-3.5 sm:p-5 flex flex-col gap-3.5 sm:gap-3 max-h-[460px] sm:max-h-[370px] overflow-y-auto">
+              {dialogueLines.map((line, index) => {
+                const isA = line.speakerSlot === 'A';
+                const activeSpeaker = isA ? speakerA : speakerB;
+                return (
+                  <div
+                    key={line.id}
+                    className="flex flex-wrap sm:flex-nowrap items-center sm:items-start justify-between sm:justify-start gap-2 sm:gap-2.5 pb-3.5 sm:pb-3 border-b border-indigo-100/60 last:border-b-0 last:pb-0"
                   >
-                    {activeSpeaker.name || (isA ? 'Speaker A' : 'Speaker B')}
-                  </button>
-
-                  <textarea
-                    rows={2}
-                    value={line.text}
-                    aria-label={`Dialogue line ${index + 1} for ${activeSpeaker.name}`}
-                    onFocus={() => setActiveLineId(line.id)}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      onChangeDialogueLines(
-                        dialogueLines.map((item) =>
-                          item.id === line.id ? { ...item, text: val } : item,
-                        ),
-                      );
-                      if (errorMessage) onDismissError();
-                    }}
-                    placeholder={`What does ${activeSpeaker.name} say?`}
-                    className="flex-1 min-w-0 px-3 py-1.5 text-sm leading-relaxed text-slate-900 bg-slate-50/70 border border-slate-200 rounded-lg focus:bg-white focus:outline-none focus:border-blue-600 resize-none"
-                  />
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      if (dialogueLines.length <= 1) {
-                        onChangeDialogueLines([
-                          { id: line.id, speakerSlot: line.speakerSlot, text: '' },
-                        ]);
-                      } else {
+                    <button
+                      type="button"
+                      onClick={() =>
                         onChangeDialogueLines(
-                          dialogueLines.filter((item) => item.id !== line.id),
-                        );
+                          dialogueLines.map((item) =>
+                            item.id === line.id
+                              ? { ...item, speakerSlot: isA ? 'B' : 'A' }
+                              : item,
+                          ),
+                        )
                       }
-                    }}
-                    aria-label={`Delete dialogue line ${index + 1}`}
-                    className="mt-1.5 p-1.5 text-slate-400 hover:text-red-600 rounded-md transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" aria-hidden="true" />
-                  </button>
-                </div>
-              );
-            })}
+                      aria-label={`Switch speaker for line ${index + 1}, currently ${activeSpeaker.name}`}
+                      className={`order-1 sm:mt-1 inline-flex items-center gap-2 px-2.5 py-1.5 text-xs font-semibold rounded-[14px_12px_16px_12px] border transition-all whitespace-nowrap shrink-0 w-auto sm:w-28 ${
+                        isA
+                          ? 'bg-indigo-50 text-indigo-950 border-indigo-200 shadow-[0_3px_0_#c7d2fe]'
+                          : 'bg-pink-50 text-indigo-950 border-pink-200 shadow-[0_3px_0_#fbcfe8]'
+                      }`}
+                    >
+                      <VoiceBlobAvatar voiceName={activeSpeaker.voiceName} size="sm" />
+                      <span className="truncate max-w-[140px] sm:max-w-none">
+                        {activeSpeaker.name || (isA ? 'Speaker A' : 'Speaker B')}
+                      </span>
+                    </button>
+
+                    <textarea
+                      rows={3}
+                      value={line.text}
+                      aria-label={`Dialogue line ${index + 1} for ${activeSpeaker.name}`}
+                      onFocus={() => setActiveLineId(line.id)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        onChangeDialogueLines(
+                          dialogueLines.map((item) =>
+                            item.id === line.id ? { ...item, text: val } : item,
+                          ),
+                        );
+                        if (errorMessage) onDismissError();
+                      }}
+                      placeholder={`What does ${activeSpeaker.name} say?`}
+                      className="order-3 sm:order-2 w-full sm:w-auto sm:flex-1 min-w-0 px-3.5 py-2.5 text-sm leading-relaxed text-indigo-950 clay-inset rounded-[18px_14px_20px_16px] focus:outline-none focus:ring-2 focus:ring-indigo-400/40 resize-y min-h-[82px] sm:min-h-[76px]"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (dialogueLines.length <= 1) {
+                          onChangeDialogueLines([
+                            { id: line.id, speakerSlot: line.speakerSlot, text: '' },
+                          ]);
+                        } else {
+                          onChangeDialogueLines(
+                            dialogueLines.filter((item) => item.id !== line.id),
+                          );
+                        }
+                      }}
+                      aria-label={`Delete dialogue line ${index + 1}`}
+                      className="order-2 sm:order-3 sm:mt-2 p-1.5 text-slate-400 hover:text-rose-600 rounded-xl transition-colors shrink-0"
+                    >
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                );
+              })}
+
+              <button
+                type="button"
+                onClick={handleAddLine}
+                className="self-start clay-btn-soft inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold text-indigo-700 rounded-[14px]"
+              >
+                <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                <span>Add Dialogue Turn</span>
+              </button>
+            </div>
+          )}
+
+          {/* Stats & Primary Generate Footer */}
+          <div className="px-4 sm:px-5 py-4 border-t border-indigo-100/80 bg-indigo-50/35 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-wrap items-center gap-2.5 text-xs text-slate-600 font-mono tabular-nums">
+              <span>{stats.characters.toLocaleString()} chars</span>
+              <span aria-hidden="true" className="text-indigo-300">·</span>
+              <span>{stats.words.toLocaleString()} words</span>
+              <span aria-hidden="true" className="text-indigo-300">·</span>
+              <span>
+                {stats.chunkCount} {stats.chunkCount === 1 ? 'chunk' : 'chunks'}
+              </span>
+              <span aria-hidden="true" className="text-indigo-300">·</span>
+              <span>Est. {formatDurationClock(stats.estimatedSeconds)}</span>
+            </div>
 
             <button
               type="button"
-              onClick={handleAddLine}
-              className="self-start inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-blue-600 hover:text-blue-700 hover:bg-blue-50 rounded-md transition-colors"
+              onClick={onGenerate}
+              disabled={isGenerating}
+              className="clay-btn-primary inline-flex items-center justify-center gap-2 px-6 py-2.5 text-sm font-semibold rounded-[18px_16px_20px_16px] disabled:opacity-70 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
             >
-              <Plus className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Add Dialogue Turn</span>
+              {isGenerating && (
+                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+              )}
+              <span>
+                {isGenerating
+                  ? generationProgress || 'Synthesizing...'
+                  : mode === 'single'
+                    ? 'Generate Speech'
+                    : 'Generate Dialogue'}
+              </span>
             </button>
           </div>
-        )}
-
-        {/* Stats & Primary Generate Footer */}
-        <div className="px-4 sm:px-5 py-3.5 border-t border-slate-200 bg-slate-50/50 flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3 text-xs text-slate-600 font-mono tabular-nums">
-            <span>{stats.characters.toLocaleString()} chars</span>
-            <span aria-hidden="true" className="text-slate-300">·</span>
-            <span>{stats.words.toLocaleString()} words</span>
-            <span aria-hidden="true" className="text-slate-300">·</span>
-            <span>
-              {stats.chunkCount} {stats.chunkCount === 1 ? 'chunk' : 'chunks'}
-            </span>
-            <span aria-hidden="true" className="text-slate-300">·</span>
-            <span>Est. {formatDurationClock(stats.estimatedSeconds)}</span>
-          </div>
-
-          <button
-            type="button"
-            onClick={onGenerate}
-            disabled={isGenerating}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400 rounded-lg transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
-          >
-            {isGenerating && (
-              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-            )}
-            <span>
-              {isGenerating
-                ? generationProgress || 'Synthesizing...'
-                : mode === 'single'
-                  ? 'Generate Speech'
-                  : 'Generate Dialogue'}
-            </span>
-          </button>
         </div>
       </div>
 
@@ -432,19 +477,44 @@ export function ScriptComposer({
       {errorMessage && (
         <div
           role="alert"
-          className="flex items-start justify-between gap-3 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-800"
+          className="flex items-start justify-between gap-3 px-4 py-3 bg-rose-50/95 border-2 border-white shadow-[0_10px_24px_-8px_rgba(225,29,72,0.2)] rounded-[20px] text-sm text-rose-900"
         >
           <div className="flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-red-600 mt-0.5 shrink-0" aria-hidden="true" />
+            <AlertCircle className="w-4 h-4 text-rose-600 mt-0.5 shrink-0" aria-hidden="true" />
             <span>{errorMessage}</span>
           </div>
           <button
             type="button"
             onClick={onDismissError}
-            className="text-xs font-medium text-red-700 hover:text-red-900 shrink-0"
+            className="text-xs font-semibold text-rose-700 hover:text-rose-950 shrink-0"
           >
             Dismiss
           </button>
+        </div>
+      )}
+      {/* Copyable AI Script Prompt Dialog */}
+      {promptModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Copyable AI Script Prompt"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-indigo-950/30 soft-enter"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) {
+              setPromptModalOpen(false);
+            }
+          }}
+        >
+          <div className="w-full max-w-3xl">
+            <PromptCopyPanel
+              initialMode={mode}
+              speakerAName={speakerA.name}
+              speakerBName={speakerB.name}
+              draftText={combinedText}
+              variant="modal"
+              onClose={() => setPromptModalOpen(false)}
+            />
+          </div>
         </div>
       )}
     </div>

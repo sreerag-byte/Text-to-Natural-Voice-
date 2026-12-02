@@ -28,66 +28,62 @@ export function TopBar({ activeView, onSelectView, onImportFile }: TopBarProps) 
   };
 
   return (
-    <header className="bg-white border-b border-slate-200 px-3 sm:px-6 lg:px-8 h-14 flex items-center justify-between gap-3 sm:gap-8">
-      {/* Zone 1: Single text wordmark */}
-      <button
-        type="button"
-        onClick={() => onSelectView('studio')}
-        className="font-display text-base sm:text-lg font-bold tracking-tight text-slate-900 whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-600"
-      >
-        Cadence
-      </button>
-
-      {/* Zone 2: 4 concise single-line navigation links */}
-      <nav aria-label="Primary navigation" className="flex items-center gap-3 sm:gap-7">
-        {NAV_ITEMS.map((item) => {
-          const isActive = activeView === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => onSelectView(item.id)}
-              aria-current={isActive ? 'page' : undefined}
-              className={`relative py-4 text-xs sm:text-sm font-medium whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 ${
-                isActive
-                  ? 'text-slate-900'
-                  : 'text-slate-500 hover:text-slate-900'
-              }`}
-            >
-              {item.label}
-              {isActive && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-0 bottom-0 h-0.5 bg-blue-600"
-                />
-              )}
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* Zone 3: 1 primary action */}
-      <div className="shrink-0 flex items-center">
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".txt,.md,.srt,text/plain,text/markdown"
-          onChange={handleFileChange}
-          tabIndex={-1}
-          aria-hidden="true"
-          className="hidden"
-        />
+    <div className="relative z-20 px-2.5 sm:px-6 lg:px-8 pt-2.5 sm:pt-4">
+      <header className="max-w-7xl mx-auto clay-surface blob-pill px-2.5 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1 sm:gap-8">
+        {/* Zone 1: Single text wordmark */}
         <button
           type="button"
-          onClick={() => fileInputRef.current?.click()}
-          aria-label="Import Script"
-          className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 hover:text-slate-900 transition-colors whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600"
+          onClick={() => onSelectView('studio')}
+          className="font-display text-[15px] sm:text-xl font-bold tracking-tight text-indigo-950 whitespace-nowrap shrink-0 hover:scale-[1.03] active:scale-[0.98] transition-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-indigo-600"
         >
-          <Upload className="w-3.5 h-3.5" aria-hidden="true" />
-          <span className="hidden sm:inline">Import Script</span>
-          <span className="sm:hidden">Import</span>
+          Cadence
         </button>
-      </div>
-    </header>
+
+        {/* Zone 2: 4 concise single-line navigation links with soft-3D active blob indicator */}
+        <nav aria-label="Primary navigation" className="flex items-center gap-0.5 sm:gap-3 shrink-0">
+          {NAV_ITEMS.map((item) => {
+            const isActive = activeView === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectView(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`relative px-1.5 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-all duration-200 rounded-[14px_12px_16px_13px] sm:rounded-[16px_14px_18px_15px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 ${
+                  isActive
+                    ? 'text-indigo-950 bg-gradient-to-b from-indigo-100 to-purple-100/90 border border-white shadow-[0_3px_0_#c7d2fe,inset_0_2px_4px_rgba(255,255,255,0.95)]'
+                    : 'text-slate-600 hover:text-indigo-900 hover:bg-white/60 border border-transparent'
+                }`}
+              >
+                {item.label}
+              </button>
+            );
+          })}
+        </nav>
+
+        {/* Zone 3: 1 primary action */}
+        <div className="shrink-0 flex items-center">
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".txt,.md,.srt,text/plain,text/markdown"
+            onChange={handleFileChange}
+            tabIndex={-1}
+            aria-hidden="true"
+            className="hidden"
+          />
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            aria-label="Import Script"
+            className="clay-btn-soft inline-flex items-center gap-1 sm:gap-2 px-2 sm:px-4 py-1.5 sm:py-2 text-[11px] sm:text-xs font-semibold rounded-[14px_12px_16px_12px] sm:rounded-[16px_14px_18px_14px] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          >
+            <Upload className="w-3 h-3 sm:w-3.5 sm:h-3.5 text-indigo-600" aria-hidden="true" />
+            <span className="hidden sm:inline">Import Script</span>
+            <span className="sm:hidden">Import</span>
+          </button>
+        </div>
+      </header>
+    </div>
   );
 }

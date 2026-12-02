@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Search, Volume2, Check, Loader2 } from 'lucide-react';
 import type { VoiceProfile } from '../types/voice';
 import { VOICE_PROFILES } from '../data/voices';
+import { VoiceBlobAvatar } from './VoiceBlobAvatar';
 
 interface VoiceCatalogViewProps {
   selectedVoiceId: string;
@@ -42,10 +43,10 @@ export function VoiceCatalogView({
   }, [query, category]);
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 flex flex-col gap-6">
+    <div className="max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-7 flex flex-col gap-6">
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-indigo-950">
             Natural Voice Catalog
           </h1>
           <p className="text-sm text-slate-600 mt-1 max-w-2xl">
@@ -56,7 +57,7 @@ export function VoiceCatalogView({
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative">
             <Search
-              className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-indigo-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -65,20 +66,20 @@ export function VoiceCatalogView({
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search voices or tone..."
               aria-label="Search voices"
-              className="pl-9 pr-3 py-2 text-sm bg-white border border-slate-200 rounded-lg text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-blue-600 w-56"
+              className="pl-9 pr-3.5 py-2 text-sm clay-inset rounded-[16px] text-indigo-950 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-400/40 w-56"
             />
           </div>
 
-          <div className="flex items-center gap-1 p-1 bg-slate-200/70 rounded-lg">
+          <div className="flex items-center gap-1 p-1.5 clay-inset rounded-[18px]">
             {CATEGORIES.map((cat) => (
               <button
                 key={cat.id}
                 type="button"
                 onClick={() => setCategory(cat.id)}
-                className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                className={`px-3 py-1.5 text-xs font-semibold rounded-[13px] transition-all whitespace-nowrap ${
                   category === cat.id
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white text-indigo-950 shadow-[0_3px_0_#ddd6fe,0_4px_10px_rgba(79,70,229,0.12)]'
+                    : 'text-slate-600 hover:text-indigo-950'
                 }`}
               >
                 {cat.label}
@@ -89,7 +90,7 @@ export function VoiceCatalogView({
       </div>
 
       {filteredVoices.length === 0 ? (
-        <div className="bg-white border border-slate-200 rounded-xl p-10 text-center">
+        <div className="clay-surface blob-card-a p-10 text-center">
           <p className="text-sm text-slate-600">
             No voice personas matched &quot;{query}&quot;.
           </p>
@@ -99,54 +100,66 @@ export function VoiceCatalogView({
               setQuery('');
               setCategory('all');
             }}
-            className="mt-3 px-4 py-2 text-xs font-medium text-blue-600 hover:text-blue-700"
+            className="clay-btn-soft mt-3 px-4 py-2 text-xs font-semibold rounded-[14px]"
           >
             Reset Filters
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {filteredVoices.map((voice) => {
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {filteredVoices.map((voice, index) => {
             const isSelected = voice.id === selectedVoiceId;
             const isAuditioning = auditioningVoiceId === voice.id;
+            const tiltClass =
+              index % 3 === 0
+                ? '-rotate-[0.6deg]'
+                : index % 3 === 2
+                  ? 'rotate-[0.6deg]'
+                  : '';
+
             return (
               <article
                 key={voice.id}
-                className={`bg-white rounded-xl p-5 flex flex-col justify-between gap-4 border transition-colors ${
+                className={`clay-surface ${
+                  index % 2 === 0 ? 'blob-card-a' : 'blob-card-b'
+                } ${tiltClass} hover:-translate-y-1 hover:rotate-0 p-5 flex flex-col justify-between gap-4 transition-all duration-200 ${
                   isSelected
-                    ? 'border-blue-600 ring-1 ring-blue-600/20'
-                    : 'border-slate-200 hover:border-slate-300'
+                    ? 'ring-2 ring-indigo-500/60 shadow-[0_20px_38px_-12px_rgba(79,70,229,0.25)]'
+                    : ''
                 }`}
               >
-                <div className="flex flex-col gap-2">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h2 className="font-display text-base font-semibold text-slate-900">
-                      {voice.displayName}
-                    </h2>
-                    <span className="text-xs text-slate-500 shrink-0">
-                      {voice.register} · {voice.voiceName}
-                    </span>
+                <div className="flex flex-col gap-3">
+                  <div className="flex items-center gap-3">
+                    <VoiceBlobAvatar voiceName={voice.voiceName} size="md" animated={isSelected} />
+                    <div className="min-w-0">
+                      <h2 className="font-display text-base font-bold text-indigo-950 truncate">
+                        {voice.displayName}
+                      </h2>
+                      <div className="text-xs text-slate-500">
+                        {voice.register} · {voice.voiceName}
+                      </div>
+                    </div>
                   </div>
                   <p className="text-sm text-slate-600 leading-relaxed">
                     {voice.toneSummary}
                   </p>
-                  <p className="text-xs text-slate-500 pt-1">
+                  <p className="text-xs text-slate-500">
                     Best for: {voice.bestFor}
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                <div className="pt-3 border-t border-indigo-100/70 flex items-center justify-between gap-2">
                   <button
                     type="button"
                     onClick={() => onAuditionVoice(voice)}
                     disabled={isAuditioning}
                     aria-label={`Audition ${voice.displayName}`}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md disabled:opacity-60 transition-colors whitespace-nowrap"
+                    className="clay-btn-soft inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-[14px] disabled:opacity-60 whitespace-nowrap"
                   >
                     {isAuditioning ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" aria-hidden="true" />
                     ) : (
-                      <Volume2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <Volume2 className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
                     )}
                     <span>{isAuditioning ? 'Synthesizing...' : 'Audition'}</span>
                   </button>
@@ -154,10 +167,10 @@ export function VoiceCatalogView({
                   <button
                     type="button"
                     onClick={() => onSelectVoice(voice)}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-md transition-colors whitespace-nowrap ${
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-semibold rounded-[14px] transition-all whitespace-nowrap ${
                       isSelected
-                        ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                        : 'bg-slate-900 text-white hover:bg-slate-800'
+                        ? 'bg-indigo-100 text-indigo-900 border border-indigo-200 shadow-[0_3px_0_#c7d2fe]'
+                        : 'clay-btn-primary'
                     }`}
                   >
                     {isSelected && <Check className="w-3.5 h-3.5" aria-hidden="true" />}

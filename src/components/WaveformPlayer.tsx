@@ -24,10 +24,6 @@ interface WaveformPlayerProps {
   autoPlaySignal: number;
 }
 
-/**
- * Applies pitch trim (in semitones) and optional rate adjustment via Web Audio OfflineAudioContext
- * so Pitch Trim genuinely affects playback and exported audio files.
- */
 async function renderPitchShiftedWav(
   wavBuffer: ArrayBuffer,
   pitchSemitones: number,
@@ -35,8 +31,13 @@ async function renderPitchShiftedWav(
   if (pitchSemitones === 0 || typeof window === 'undefined') {
     return wavBuffer;
   }
-  const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-  const OfflineCtx = window.OfflineAudioContext || (window as unknown as { webkitOfflineAudioContext?: typeof OfflineAudioContext }).webkitOfflineAudioContext;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  const OfflineCtx =
+    window.OfflineAudioContext ||
+    (window as unknown as { webkitOfflineAudioContext?: typeof OfflineAudioContext })
+      .webkitOfflineAudioContext;
   if (!AudioCtx || !OfflineCtx) {
     return wavBuffer;
   }
@@ -82,7 +83,6 @@ export function WaveformPlayer({
     setLocalSpeed(playbackSpeed);
   }, [playbackSpeed]);
 
-  // Load current take (and apply pitch trim if non-zero)
   useEffect(() => {
     let cancelled = false;
 
@@ -136,7 +136,6 @@ export function WaveformPlayer({
     };
   }, [take?.id, take?.audioBase64, pitchSemitones]);
 
-  // Sync speed & mute without reloading audio
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.playbackRate = localSpeed;
@@ -144,7 +143,6 @@ export function WaveformPlayer({
     }
   }, [localSpeed, isMuted]);
 
-  // Auto-play when a new take is generated or auditioned
   useEffect(() => {
     if (autoPlaySignal > 0 && take && audioRef.current) {
       const timer = setTimeout(() => {
@@ -215,7 +213,7 @@ export function WaveformPlayer({
     <section
       aria-label="Audio playback studio"
       data-testid="waveform-player"
-      className="bg-white border border-slate-200 rounded-xl p-4 sm:p-5 flex flex-col gap-3"
+      className="clay-surface blob-card-a p-4 sm:p-5 flex flex-col gap-3.5"
     >
       <audio
         ref={audioRef}
@@ -238,20 +236,20 @@ export function WaveformPlayer({
         <div className="min-w-0 flex flex-wrap items-center gap-2 text-xs text-slate-600">
           {take ? (
             <>
-              <span className="font-semibold text-slate-900 truncate max-w-[220px] sm:max-w-sm">
+              <span className="font-display font-semibold text-sm text-indigo-950 truncate max-w-[220px] sm:max-w-sm">
                 {take.title}
               </span>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true" className="text-indigo-300">·</span>
               <span className="truncate">{take.voiceSummary}</span>
               {take.isDemo && (
                 <>
-                  <span aria-hidden="true">·</span>
+                  <span aria-hidden="true" className="text-indigo-300">·</span>
                   <span className="text-slate-500">Demo Chime Preview</span>
                 </>
               )}
               {pitchSemitones !== 0 && (
                 <>
-                  <span aria-hidden="true">·</span>
+                  <span aria-hidden="true" className="text-indigo-300">·</span>
                   <span className="font-mono tabular-nums">
                     {pitchSemitones > 0 ? `+${pitchSemitones}` : pitchSemitones} st
                   </span>
@@ -265,20 +263,20 @@ export function WaveformPlayer({
           )}
         </div>
 
-        <div className="font-mono tabular-nums text-xs text-slate-600 shrink-0">
+        <div className="font-mono tabular-nums text-xs font-medium text-indigo-950 shrink-0">
           {formatDurationClock(currentTime)} / {formatDurationClock(totalDuration)}
         </div>
       </div>
 
-      {/* Controls + Interactive Waveform */}
+      {/* Controls + Interactive Sculpted Waveform */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-2 shrink-0">
           <button
             type="button"
             onClick={() => seekTo(currentTime - 5)}
             disabled={!take}
             aria-label="Rewind 5 seconds"
-            className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg disabled:opacity-40 transition-colors"
+            className="p-2 text-slate-600 hover:text-indigo-950 hover:bg-indigo-50 rounded-xl disabled:opacity-40 transition-colors"
           >
             <RotateCcw className="w-4 h-4" aria-hidden="true" />
           </button>
@@ -288,7 +286,7 @@ export function WaveformPlayer({
             onClick={togglePlay}
             disabled={!take}
             aria-label={isPlaying ? 'Pause playback' : 'Play audio'}
-            className="w-10 h-10 inline-flex items-center justify-center rounded-lg bg-slate-900 text-white hover:bg-slate-800 disabled:opacity-40 transition-colors"
+            className="clay-btn-orb w-11 h-11 inline-flex items-center justify-center rounded-[18px_15px_19px_16px] disabled:opacity-40"
           >
             {isPlaying ? (
               <Pause className="w-4 h-4" aria-hidden="true" />
@@ -302,16 +300,16 @@ export function WaveformPlayer({
             onClick={() => seekTo(currentTime + 5)}
             disabled={!take}
             aria-label="Forward 5 seconds"
-            className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg disabled:opacity-40 transition-colors"
+            className="p-2 text-slate-600 hover:text-indigo-950 hover:bg-indigo-50 rounded-xl disabled:opacity-40 transition-colors"
           >
             <RotateCw className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Waveform Scrubber */}
-        <div className="flex-1 relative h-12 flex items-center select-none">
+        {/* Waveform Scrubber inside soft inset well */}
+        <div className="flex-1 relative h-12 clay-inset rounded-[18px] px-3 flex items-center select-none">
           <div
-            className="w-full h-10 flex items-center gap-[2px] cursor-pointer"
+            className="w-full h-9 flex items-center gap-[3px] cursor-pointer"
             onClick={(e) => {
               if (!take || totalDuration <= 0) return;
               const rect = e.currentTarget.getBoundingClientRect();
@@ -325,14 +323,14 @@ export function WaveformPlayer({
               return (
                 <div
                   key={idx}
-                  className={`flex-1 rounded-full transition-colors duration-100 ${
+                  className={`flex-1 rounded-full transition-all duration-150 ${
                     !take
-                      ? 'bg-slate-200'
+                      ? 'bg-indigo-200/60'
                       : isPlayed
-                        ? 'bg-blue-600'
-                        : 'bg-slate-300 hover:bg-slate-400'
+                        ? 'bg-gradient-to-t from-indigo-600 via-violet-500 to-pink-400 shadow-[0_2px_4px_rgba(79,70,229,0.3)]'
+                        : 'bg-indigo-200 hover:bg-indigo-300'
                   }`}
-                  style={{ height: `${Math.max(16, Math.round(peak * 100))}%` }}
+                  style={{ height: `${Math.max(18, Math.round(peak * 100))}%` }}
                 />
               );
             })}
@@ -361,7 +359,7 @@ export function WaveformPlayer({
             }}
             disabled={!take}
             aria-label="Cycle playback speed"
-            className="px-2.5 py-1.5 text-xs font-mono tabular-nums font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md disabled:opacity-40 transition-colors whitespace-nowrap"
+            className="clay-btn-soft px-2.5 py-1.5 text-xs font-mono tabular-nums font-semibold rounded-[12px] disabled:opacity-40 whitespace-nowrap"
           >
             {localSpeed.toFixed(2)}x
           </button>
@@ -371,7 +369,7 @@ export function WaveformPlayer({
             onClick={() => setIsMuted((m) => !m)}
             disabled={!take}
             aria-label={isMuted ? 'Unmute audio' : 'Mute audio'}
-            className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg disabled:opacity-40 transition-colors"
+            className="p-2 text-slate-600 hover:text-indigo-950 hover:bg-indigo-50 rounded-xl disabled:opacity-40 transition-colors"
           >
             {isMuted ? (
               <VolumeX className="w-4 h-4" aria-hidden="true" />
@@ -384,9 +382,9 @@ export function WaveformPlayer({
             type="button"
             onClick={() => void handleDownload()}
             disabled={!take}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-900 bg-white border border-slate-300 rounded-lg hover:bg-slate-50 disabled:opacity-40 transition-colors whitespace-nowrap shrink-0"
+            className="clay-btn-soft inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-[15px_13px_17px_13px] disabled:opacity-40 whitespace-nowrap shrink-0"
           >
-            <Download className="w-3.5 h-3.5" aria-hidden="true" />
+            <Download className="w-3.5 h-3.5 text-indigo-600" aria-hidden="true" />
             <span>Download {exportFormat.toUpperCase()}</span>
           </button>
         </div>

@@ -7,6 +7,7 @@ import { VoiceCatalogView } from './components/VoiceCatalogView';
 import { HistoryView } from './components/HistoryView';
 import { GuideView } from './components/GuideView';
 import { RecentTakesPanel } from './components/RecentTakesPanel';
+import { BlobBackdrop } from './components/BlobBackdrop';
 import {
   DEFAULT_DIALOGUE_LINES,
   SINGLE_SAMPLES,
@@ -292,7 +293,6 @@ export default function App() {
       return;
     }
 
-    // Dual-Speaker Dialogue mode
     const validLines = dialogueLines.filter((l) => l.text.trim().length > 0);
     if (validLines.length === 0) {
       setErrorMessage('Add at least one non-empty dialogue line before generating.');
@@ -389,16 +389,18 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+    <div className="relative min-h-screen flex flex-col bg-[#F6F4FF] text-indigo-950 overflow-x-hidden">
+      <BlobBackdrop />
+
       <TopBar
         activeView={activeView}
         onSelectView={setActiveView}
         onImportFile={handleImportFile}
       />
 
-      <main className="flex-1 flex flex-col">
+      <main className="relative z-10 flex-1 flex flex-col">
         {activeView === 'studio' && (
-          <div className="flex-1 flex flex-col lg:flex-row">
+          <div className="max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-7 flex-1 flex flex-col lg:flex-row gap-6 lg:gap-7">
             <VoiceConfigRail
               mode={mode}
               selectedVoice={selectedVoice}
@@ -427,12 +429,12 @@ export default function App() {
               onChangeSpeakerB={setSpeakerB}
             />
 
-            <div className="order-1 lg:order-2 flex-1 min-w-0 p-5 sm:p-6 lg:p-8 flex flex-col gap-5 max-w-5xl">
-              <div className="flex flex-col gap-1">
-                <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            <div className="order-1 lg:order-2 flex-1 min-w-0 flex flex-col gap-5">
+              <div className="flex flex-col gap-1 px-1">
+                <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-indigo-950">
                   Natural Voice Studio
                 </h1>
-                <p className="text-sm text-slate-600">
+                <p className="text-sm text-slate-600 max-w-2xl">
                   Write scripts with natural breath and emotion cues, direct dual-speaker conversations, and export lossless 24kHz audio.
                 </p>
               </div>
@@ -528,7 +530,19 @@ export default function App() {
         )}
 
         {activeView === 'guide' && (
-          <GuideView onReturnToStudio={() => setActiveView('studio')} />
+          <GuideView
+            onReturnToStudio={() => setActiveView('studio')}
+            studioMode={mode}
+            speakerAName={speakerA.name}
+            speakerBName={speakerB.name}
+            draftText={
+              mode === 'single'
+                ? singleText
+                : dialogueLines
+                    .map((l) => `${l.speakerSlot === 'A' ? speakerA.name : speakerB.name}: ${l.text}`)
+                    .join('\n')
+            }
+          />
         )}
       </main>
     </div>
